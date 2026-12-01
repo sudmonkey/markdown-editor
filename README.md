@@ -38,3 +38,8 @@ The repository includes [.github/workflows/deploy.yml](./.github/workflows/deplo
 2. In your repository **Settings → Pages**, set **Source** to **GitHub Actions**.
 3. The workflow automatically sets `VITE_BASE_PATH=/<repo-name>/`, runs tests, builds the PWA, and publishes to `https://<user>.github.io/<repo-name>/`.
 4. Open the URL on your Chromebook in Chrome and click **Install** in the address bar to install it as an offline PWA with Files app `.md` association.
+
+## License
+
+Licensed under the [MIT License](./LICENSE).
+
