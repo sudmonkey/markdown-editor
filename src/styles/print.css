@@ -1,0 +1,81 @@
+@media print {
+  @page {
+    margin: 18mm 16mm;
+  }
+
+  :root,
+  [data-theme='dark'],
+  [data-theme='light'] {
+    --bg-page: #ffffff;
+    --bg-code: #f6f8fa;
+    --bg-code-inline: #f0f2f5;
+    --bg-table-header: #f6f8fa;
+    --bg-table-stripe: #fafbfc;
+    --text-primary: #111827;
+    --text-secondary: #4b5563;
+    --text-muted: #6b7280;
+    --border-subtle: #d1d5db;
+    --border-strong: #9ca3af;
+  }
+
+  html,
+  body,
+  #root,
+  .app-shell,
+  .workspace-body,
+  .editor-main,
+  .editor-scroll {
+    height: auto !important;
+    overflow: visible !important;
+    display: block !important;
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  .topbar,
+  .sidebar,
+  .info-banner,
+  .floating-toolbar,
+  .find-bar,
+  .mermaid-toolbar,
+  .mermaid-editor-area,
+  .toast,
+  .modal-backdrop,
+  .no-print {
+    display: none !important;
+  }
+
+  .editor-scroll {
+    padding: 0 !important;
+  }
+
+  .editor-canvas {
+    max-width: none !important;
+    margin: 0 !important;
+  }
+
+  .ProseMirror h1,
+  .ProseMirror h2,
+  .ProseMirror h3,
+  .ProseMirror h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .ProseMirror pre,
+  .ProseMirror blockquote,
+  .ProseMirror table,
+  .mermaid-block,
+  .local-image-wrapper {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .mermaid-block {
+    border: none !important;
+  }
+
+  .mermaid-preview {
+    padding: 8px 0 !important;
+  }
+}
