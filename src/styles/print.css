@@ -49,6 +49,17 @@
     padding: 0 !important;
   }
 
+  .editor-scroll[hidden] {
+    display: none !important;
+  }
+
+  .source-editor {
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    field-sizing: content;
+  }
+
   .editor-canvas {
     max-width: none !important;
     margin: 0 !important;

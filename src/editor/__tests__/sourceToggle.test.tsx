@@ -31,6 +31,10 @@ describe('WYSIWYG <-> Source mode toggle', () => {
     expect(toggleBtn).not.toBeNull();
     expect(toggleBtn?.textContent).toContain('WYSIWYG');
 
+    const editorScroll = container.querySelector('.editor-scroll') as HTMLDivElement | null;
+    expect(editorScroll).not.toBeNull();
+    expect(editorScroll?.hidden).toBe(false);
+
     // Toggle to Source mode via button
     await act(async () => {
       toggleBtn?.click();
@@ -41,6 +45,9 @@ describe('WYSIWYG <-> Source mode toggle', () => {
     ) as HTMLTextAreaElement | null;
     expect(textarea).not.toBeNull();
     expect(toggleBtn?.textContent).toContain('Source');
+    // Source editor must be the sole scrollable container (not nested inside .editor-scroll)
+    expect(editorScroll?.hidden).toBe(true);
+    expect(editorScroll?.contains(textarea)).toBe(false);
 
     // Edit markdown in Source mode and switch back via Ctrl+/
     await act(async () => {
@@ -57,6 +64,8 @@ describe('WYSIWYG <-> Source mode toggle', () => {
     });
 
     expect(toggleBtn?.textContent).toContain('WYSIWYG');
+    expect(editorScroll?.hidden).toBe(false);
+    expect(container.querySelector('textarea[aria-label="Raw Markdown source editor"]')).toBeNull();
     expect(container.querySelector('.ProseMirror h1')?.textContent).toBe('Hello From Source');
     expect(container.querySelector('.ProseMirror strong')?.textContent).toBe('bold');
 
@@ -68,6 +77,8 @@ describe('WYSIWYG <-> Source mode toggle', () => {
       'textarea[aria-label="Raw Markdown source editor"]',
     ) as HTMLTextAreaElement | null;
     expect(textareaAgain?.value).toContain('# Hello From Source');
+    expect(editorScroll?.hidden).toBe(true);
+    expect(editorScroll?.contains(textareaAgain)).toBe(false);
 
     await act(async () => {
       root.unmount();

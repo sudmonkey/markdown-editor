@@ -275,8 +275,13 @@ select {
 
 .editor-scroll {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 36px 32px 120px;
+}
+
+.editor-scroll[hidden] {
+  display: none;
 }
 
 .editor-canvas {
@@ -644,8 +649,13 @@ select {
 
 /* Raw Source Mode */
 .source-editor {
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  min-height: calc(100vh - 180px);
+  display: block;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 36px max(32px, calc((100% - var(--editor-max-width)) / 2)) 120px;
   border: none;
   outline: none;
   resize: none;
@@ -924,6 +934,9 @@ select {
     box-shadow: var(--shadow-lg);
   }
   .editor-scroll {
+    padding: 20px 16px 80px;
+  }
+  .source-editor {
     padding: 20px 16px 80px;
   }
 }

@@ -458,6 +458,9 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
             onOutlineChange(extractHeadingsFromSource(markdown));
           }
           scrollContainerRef.current?.scrollTo({ top: 0 });
+          if (sourceTextareaRef.current) {
+            sourceTextareaRef.current.scrollTop = 0;
+          }
         },
         insertTable: (rows: number, cols: number) => {
           if (sourceMode) {
@@ -568,33 +571,31 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           />
         )}
 
-        <div className="editor-scroll" ref={scrollContainerRef}>
-          <div className="editor-canvas">
-            {sourceMode && (
-              <textarea
-                ref={sourceTextareaRef}
-                className="source-editor"
-                aria-label="Raw Markdown source editor"
-                spellCheck={false}
-                value={sourceText}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setSourceText(val);
-                  onDirtyChange(val);
-                  onOutlineChange(extractHeadingsFromSource(val));
-                }}
-              />
-            )}
+        {sourceMode && (
+          <textarea
+            ref={sourceTextareaRef}
+            className="source-editor"
+            aria-label="Raw Markdown source editor"
+            spellCheck={false}
+            value={sourceText}
+            onChange={(e) => {
+              const val = e.target.value;
+              setSourceText(val);
+              onDirtyChange(val);
+              onOutlineChange(extractHeadingsFromSource(val));
+            }}
+          />
+        )}
 
-            <div style={{ display: sourceMode ? 'none' : 'block' }}>
-              {!sourceMode && editor && (
-                <SelectionBubbleMenu editor={editor} scrollContainerRef={scrollContainerRef} />
-              )}
-              {!sourceMode && editor && (
-                <TableFloatingToolbar editor={editor} scrollContainerRef={scrollContainerRef} />
-              )}
-              <EditorContent editor={editor} />
-            </div>
+        <div className="editor-scroll" ref={scrollContainerRef} hidden={sourceMode}>
+          <div className="editor-canvas">
+            {!sourceMode && editor && (
+              <SelectionBubbleMenu editor={editor} scrollContainerRef={scrollContainerRef} />
+            )}
+            {!sourceMode && editor && (
+              <TableFloatingToolbar editor={editor} scrollContainerRef={scrollContainerRef} />
+            )}
+            <EditorContent editor={editor} />
           </div>
         </div>
 
