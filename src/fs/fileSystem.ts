@@ -3,6 +3,8 @@ import type {
   FsDirectoryHandle,
   FsFileHandle,
   FsHandleWithPermission,
+  FsPermissionMode,
+  FsPermissionRequestResult,
   FsPermissionState,
 } from './types';
 
@@ -36,26 +38,49 @@ export function ensureMarkdownExtension(name: string): string {
   return isMarkdownFileName(trimmed) ? trimmed : `${trimmed}.md`;
 }
 
-export async function queryReadWritePermission(
+export async function queryFilePermission(
   handle: FsHandleWithPermission,
+  mode: FsPermissionMode = 'readwrite',
 ): Promise<FsPermissionState> {
   if (!handle.queryPermission) return 'granted';
   try {
-    return await handle.queryPermission({ mode: 'readwrite' });
+    return await handle.queryPermission({ mode });
   } catch {
     return 'prompt';
   }
 }
 
-export async function requestReadWritePermission(
+export async function queryReadPermission(
   handle: FsHandleWithPermission,
 ): Promise<FsPermissionState> {
+  return queryFilePermission(handle, 'read');
+}
+
+export async function queryReadWritePermission(
+  handle: FsHandleWithPermission,
+): Promise<FsPermissionState> {
+  return queryFilePermission(handle, 'readwrite');
+}
+
+export async function requestFilePermission(
+  handle: FsHandleWithPermission,
+  mode: FsPermissionMode = 'readwrite',
+): Promise<FsPermissionRequestResult> {
   if (!handle.requestPermission) return 'granted';
   try {
-    return await handle.requestPermission({ mode: 'readwrite' });
-  } catch {
+    return await handle.requestPermission({ mode });
+  } catch (err) {
+    if ((err as DOMException)?.name === 'SecurityError') {
+      return 'requires-gesture';
+    }
     return 'denied';
   }
+}
+
+export async function requestReadWritePermission(
+  handle: FsHandleWithPermission,
+): Promise<FsPermissionRequestResult> {
+  return requestFilePermission(handle, 'readwrite');
 }
 
 export async function readFileHandleText(handle: FsFileHandle): Promise<string> {
@@ -64,9 +89,12 @@ export async function readFileHandleText(handle: FsFileHandle): Promise<string> 
 }
 
 export async function writeFileHandleText(handle: FsFileHandle, content: string): Promise<void> {
-  let perm = await queryReadWritePermission(handle);
+  let perm: FsPermissionRequestResult = await queryReadWritePermission(handle);
   if (perm !== 'granted') {
     perm = await requestReadWritePermission(handle);
+  }
+  if (perm === 'requires-gesture') {
+    throw new Error('Click Save again to grant write permission for this file.');
   }
   if (perm !== 'granted') {
     throw new Error('Write permission was denied for this file.');

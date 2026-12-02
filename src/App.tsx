@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Banners } from './components/Banners';
+import { PermissionDialog } from './components/PermissionDialog';
 import { Sidebar, type SidebarTab } from './components/Sidebar';
 import { TopBar, type ThemePreference } from './components/TopBar';
 import { UnsavedDialog } from './components/UnsavedDialog';
@@ -12,6 +13,7 @@ import {
   createMarkdownFile,
   openLocalFile,
   openLocalFolder,
+  queryReadPermission,
   queryReadWritePermission,
   readFileHandleText,
   renameMarkdownFile,
@@ -115,6 +117,10 @@ export function App() {
   const [findOpen, setFindOpen] = useState(false);
   const [findShowReplace, setFindShowReplace] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
+  const [pendingFilePermission, setPendingFilePermission] = useState<{
+    handle: FsFileHandle;
+    relPath: string | null;
+  } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const draftTimerRef = useRef<number | null>(null);
@@ -156,27 +162,116 @@ export function App() {
     [],
   );
 
+  const readAndLoadHandle = useCallback(
+    async (handle: FsFileHandle, relPath: string | null) => {
+      const text = await readFileHandleText(handle);
+      loadDocumentIntoEditor(text, handle.name, handle, relPath);
+      const updatedRecent = await saveRecentFile(handle);
+      setRecentFiles(updatedRecent);
+    },
+    [loadDocumentIntoEditor],
+  );
+
   const openHandleDirectly = useCallback(
-    async (handle: FsFileHandle, relPath: string | null = null) => {
+    async (
+      handle: FsFileHandle,
+      relPath: string | null = null,
+      options?: { allowPrompt?: boolean },
+    ) => {
+      const allowPrompt = options?.allowPrompt ?? true;
       try {
-        let perm = await queryReadWritePermission(handle);
-        if (perm !== 'granted') {
-          perm = await requestReadWritePermission(handle);
+        const rwPerm = await queryReadWritePermission(handle);
+        if (rwPerm === 'granted') {
+          await readAndLoadHandle(handle, relPath);
+          return;
         }
-        if (perm !== 'granted') {
+
+        if (allowPrompt) {
+          const reqPerm = await requestReadWritePermission(handle);
+          if (reqPerm === 'granted') {
+            await readAndLoadHandle(handle, relPath);
+            return;
+          }
+
+          const readPerm = await queryReadPermission(handle);
+          if (readPerm === 'granted') {
+            try {
+              await readAndLoadHandle(handle, relPath);
+              return;
+            } catch (readErr) {
+              if ((readErr as DOMException)?.name !== 'NotAllowedError') {
+                throw readErr;
+              }
+            }
+          }
+
+          if (reqPerm === 'requires-gesture') {
+            setPendingFilePermission({ handle, relPath });
+            return;
+          }
+
           notify(`Permission denied for ${handle.name}`);
           return;
         }
-        const text = await readFileHandleText(handle);
-        loadDocumentIntoEditor(text, handle.name, handle, relPath);
-        const updatedRecent = await saveRecentFile(handle);
-        setRecentFiles(updatedRecent);
+
+        // Launched without user activation (e.g. ChromeOS Files app via launchQueue).
+        // Calling requestPermission() directly here would throw SecurityError.
+        const readPerm = await queryReadPermission(handle);
+        if (readPerm === 'granted') {
+          try {
+            await readAndLoadHandle(handle, relPath);
+            return;
+          } catch (readErr) {
+            if ((readErr as DOMException)?.name !== 'NotAllowedError') {
+              throw readErr;
+            }
+          }
+        }
+
+        if (readPerm === 'denied' && rwPerm === 'denied') {
+          notify(`Permission denied for ${handle.name}`);
+          return;
+        }
+
+        setPendingFilePermission({ handle, relPath });
       } catch (err) {
+        if ((err as DOMException)?.name === 'NotAllowedError') {
+          if (!allowPrompt) {
+            setPendingFilePermission({ handle, relPath });
+            return;
+          }
+          notify(`Permission denied for ${handle.name}`);
+          return;
+        }
         notify(`Could not open ${handle.name}: ${err instanceof Error ? err.message : String(err)}`);
       }
     },
-    [loadDocumentIntoEditor, notify],
+    [readAndLoadHandle, notify],
   );
+
+  const handleGrantPendingFilePermission = useCallback(async () => {
+    if (!pendingFilePermission) return;
+    const { handle, relPath } = pendingFilePermission;
+    setPendingFilePermission(null);
+
+    try {
+      const perm = await requestReadWritePermission(handle);
+      if (perm !== 'granted') {
+        const readPerm = await queryReadPermission(handle);
+        if (readPerm !== 'granted') {
+          notify(`Permission denied for ${handle.name}`);
+          return;
+        }
+      }
+      await readAndLoadHandle(handle, relPath);
+    } catch (err) {
+      if ((err as DOMException)?.name === 'NotAllowedError') {
+        notify(`Permission denied for ${handle.name}`);
+        return;
+      }
+      notify(`Could not open ${handle.name}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }, [pendingFilePermission, readAndLoadHandle, notify]);
 
   // Initial hydration: launchQueue, recent files, last folder, crash-recovery draft
   useEffect(() => {
@@ -184,7 +279,7 @@ export function App() {
 
     subscribeLaunchQueue((handle) => {
       launchedFromFilesApp = true;
-      void openHandleDirectly(handle, null);
+      void openHandleDirectly(handle, null, { allowPrompt: false });
     });
 
     void (async () => {
@@ -589,6 +684,14 @@ export function App() {
               if (saved) action();
             });
           }}
+        />
+      )}
+
+      {pendingFilePermission && (
+        <PermissionDialog
+          fileName={pendingFilePermission.handle.name}
+          onCancel={() => setPendingFilePermission(null)}
+          onGrantPermission={() => void handleGrantPendingFilePermission()}
         />
       )}
 

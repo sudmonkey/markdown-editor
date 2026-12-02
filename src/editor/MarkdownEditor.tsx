@@ -457,7 +457,9 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           } else {
             onOutlineChange(extractHeadingsFromSource(markdown));
           }
-          scrollContainerRef.current?.scrollTo({ top: 0 });
+          if (scrollContainerRef.current) {
+            scrollContainerRef.current.scrollTop = 0;
+          }
           if (sourceTextareaRef.current) {
             sourceTextareaRef.current.scrollTop = 0;
           }

@@ -1,11 +1,13 @@
+export type FsPermissionMode = 'read' | 'readwrite';
 export type FsPermissionState = 'granted' | 'prompt' | 'denied';
+export type FsPermissionRequestResult = FsPermissionState | 'requires-gesture';
 
 export interface FsHandleWithPermission {
   kind: 'file' | 'directory';
   name: string;
   isSameEntry(other: FsHandleWithPermission): Promise<boolean>;
-  queryPermission?(descriptor?: { mode?: 'read' | 'readwrite' }): Promise<FsPermissionState>;
-  requestPermission?(descriptor?: { mode?: 'read' | 'readwrite' }): Promise<FsPermissionState>;
+  queryPermission?(descriptor?: { mode?: FsPermissionMode }): Promise<FsPermissionState>;
+  requestPermission?(descriptor?: { mode?: FsPermissionMode }): Promise<FsPermissionState>;
 }
 
 export interface FsWritableFileStream {
